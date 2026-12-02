@@ -1,11 +1,12 @@
 import { reactive, computed, watch } from 'vue'
-import { api, tokens, ApiError, resolveApiBase } from '../api/client'
+import { api, tokens, ApiError, resolveApiBase, healthCheck } from '../api/client'
 import { createLocalBackend } from './localBackend'
 
 /* ================= 状态 ================= */
 export const state = reactive({
   mode: 'local', // 'server' | 'local'
   ready: false,
+  connecting: false,
   bootError: '',
   apiBase: '',
   serverInfo: null,
@@ -147,8 +148,8 @@ export function bootstrap() {
   bootPromise = (async () => {
     try {
       state.apiBase = await resolveApiBase()
-      const health = await fetch(`${state.apiBase}/api/health`).then((r) => (r.ok ? r.json() : null))
-      if (!health || !health.ok) throw new Error('后端健康检查未通过')
+      const health = await healthCheck(20000)
+      if (!health || !health.ok) throw new Error('后端健康检查未通过（服务可能正在冷启动）')
       state.serverInfo = health
       state.mode = 'server'
       await refresh()
@@ -163,6 +164,19 @@ export function bootstrap() {
     return state.mode
   })()
   return bootPromise
+}
+
+/**
+ * 重新尝试连接后端（服务冷启动/隧道重启后手动重试）
+ */
+export async function retryServer() {
+  state.connecting = true
+  bootPromise = null
+  try {
+    return await bootstrap()
+  } finally {
+    state.connecting = false
+  }
 }
 
 /* ================= 工具 ================= */

@@ -158,12 +158,12 @@ export const api = {
   del: (path, opts) => request('DELETE', path, opts)
 }
 
-export async function ping() {
+export async function healthCheck(timeout = 20000) {
   try {
     const base = await resolveApiBase()
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 4000)
-    const res = await fetch(`${base}/api/health`, { signal: controller.signal })
+    const timer = setTimeout(() => controller.abort(), timeout)
+    const res = await fetch(`${base}/api/health`, { signal: controller.signal, cache: 'no-store' })
     clearTimeout(timer)
     if (!res.ok) return null
     return await res.json()
@@ -171,3 +171,5 @@ export async function ping() {
     return null
   }
 }
+
+export const ping = () => healthCheck(4000)

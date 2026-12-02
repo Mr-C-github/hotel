@@ -199,16 +199,44 @@ cd frontend && npm run build
 - **前端优化** - 路由级代码分割、图片懒加载、gzip 后首屏约 53 KB JS
 - **接口优化** - `bootstrap` 聚合接口，单次请求完成首屏数据加载
 
+## 🚢 部署后端到 Render（常驻地址）
+
+仓库已内置 Render Blueprint（`render.yaml`）与 `backend/Dockerfile`，无需手工配置：
+
+1. 打开 [Render Dashboard](https://dashboard.render.com/) → **New** → **Blueprint**
+2. 选择 GitHub 仓库 `Mr-C-github/hotel` → **Apply**
+3. 等待构建完成，得到形如 `https://hotel-api-xxxx.onrender.com` 的地址
+4. 把该地址写入 `frontend/public/config.json` 的 `apiBase`，提交后 GitHub Pages 会自动重新部署
+
+也可以用命令行设置仓库变量，让定时任务帮你保持后端不休眠：
+
+```bash
+gh variable set HOTEL_API_URL --body "https://hotel-api-xxxx.onrender.com"
+```
+
+> 免费实例 15 分钟无请求会休眠（冷启动约 30-60 秒）。`.github/workflows/keepalive.yml`
+> 每 10 分钟唤醒一次；前端也提供了「重试连接后端」按钮，服务醒来后点一下即可切换到真实接口。
+> 免费实例的磁盘为临时盘，重新部署会回到初始种子数据；如需持久化，挂载 Disk 并设置
+> `DATA_DIR=/var/data` 即可。
+
+其他平台（Railway / Fly.io / 自有服务器）可直接用 Docker 部署：
+
+```bash
+docker build -t hotel-api ./backend
+docker run -p 3000:3000 -v hotel-data:/app/data hotel-api
+```
+
 ## ⚠️ 关于后端地址
 
-后端当前通过 `cloudflared` 快速隧道对外提供服务，**隧道地址为临时地址**：
+后端有两条部署路径：
 
-- 隧道进程停止或重启后地址会变化；
-- 地址变化时，只需修改 `frontend/public/config.json` 中的 `apiBase` 并重新部署（该文件为运行时配置，页面加载时读取）；
-- 后端不可用时，前端会自动降级为本地演示模式，页面仍可完整操作。
+| 方式 | 地址稳定性 | 说明 |
+| --- | --- | --- |
+| Render 常驻服务 | 稳定 | 见上一节，免费实例会休眠 |
+| cloudflared 快速隧道 | 临时 | 本机运行时可用，进程停止后地址失效 |
 
-如需长期稳定的后端地址，可将 `backend/` 部署到任意支持 Node 的平台
-（Render / Railway / Fly.io / 自有服务器 / Docker），再把新地址填入 `config.json` 即可。
+隧道地址变化时，只需修改 `frontend/public/config.json` 中的 `apiBase` 并重新部署（该文件为运行时配置，页面加载时读取）；
+后端不可用时，前端会自动降级为本地演示模式，页面仍可完整操作。
 
 ### 隧道地址变了怎么办
 

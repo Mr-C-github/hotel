@@ -1,0 +1,21 @@
+# Render Blueprint：一键创建后端 Web Service
+# 使用方式：Render Dashboard → New → Blueprint → 选择本仓库 → Apply
+services:
+  - type: web
+    name: hotel-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci --omit=dev --no-fund --no-audit
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20.19.0
+      - key: NODE_ENV
+        value: production
+      # 生成的密钥用于签发登录 Token；持久化后重启不会让用户掉线
+      - key: AUTH_SECRET
+        generateValue: true

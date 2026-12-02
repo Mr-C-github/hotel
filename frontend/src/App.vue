@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
-import { state } from './store'
+import { state, retryServer } from './store'
 import { toasts } from './composables/useToast'
 
 const route = useRoute()
@@ -60,7 +60,12 @@ const isAdmin = computed(() => route.path.startsWith('/admin'))
             <span class="dot-status" :class="state.mode === 'server' ? 'on' : 'off'"></span>
             {{ state.mode === 'server' ? '已连接 SQLite 后端（真实接口）' : '本地演示模式（后端未连接）' }}
           </span>
-          <span v-if="state.mode !== 'server' && state.bootError" class="footer-err">{{ state.bootError }}</span>        </div>
+          <span v-if="state.mode !== 'server'" class="footer-retry">
+            <button class="link-btn" :disabled="state.connecting" @click="retryServer">
+              {{ state.connecting ? '正在连接后端…' : '重试连接后端' }}
+            </button>
+            <span v-if="state.bootError" class="footer-err">{{ state.bootError }}</span>
+          </span>        </div>
       </div>
     </footer>
   </template>
@@ -189,6 +194,22 @@ const isAdmin = computed(() => route.path.startsWith('/admin'))
 .dot-status.off {
   background: #c8871f;
   box-shadow: 0 0 0 3px rgba(200, 135, 31, 0.18);
+}
+
+.footer-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.footer-err {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.32);
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .toast-layer {
