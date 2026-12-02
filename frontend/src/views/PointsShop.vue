@@ -6,7 +6,15 @@ import { toast, toastError } from '../composables/useToast'
 
 const member = currentMember
 const sort = ref('default')
-const records = ref([])
+
+const records = computed(() =>
+  (state.redemptions || []).map((r) => ({
+    id: r.id,
+    name: r.product_name || r.name || '礼品',
+    points: r.points,
+    time: r.created_at || r.time || ''
+  }))
+)
 
 const products = computed(() => {
   let arr = state.products.slice()
@@ -17,15 +25,9 @@ const products = computed(() => {
 
 const available = computed(() => (member.value ? member.value.points : 0))
 
-function redeem(p) {
+async function redeem(p) {
   try {
-    redeemProduct(p.id)
-    records.value.unshift({
-      id: 'E' + Date.now(),
-      name: p.name,
-      points: p.points,
-      time: new Date().toLocaleString('zh-CN', { hour12: false })
-    })
+    await redeemProduct(p.id)
     toast('兑换成功：' + p.name)
   } catch (e) {
     toastError(e)

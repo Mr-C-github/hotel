@@ -2,187 +2,213 @@
 
 # 🏨 现代化酒店管理系统
 
-## 项目概述
+> 全栈实现：**Vue 3 前端 + Node/Express 服务端 + SQLite 数据库**
+> 前端托管在 GitHub Pages，后端通过 HTTPS 隧道对外提供真实接口。
 
-这是一个基于现代Web技术栈构建的全栈酒店管理系统，旨在为酒店行业提供完整的数字化解决方案，通过技术创新提升酒店运营效率和客户体验。系统采用前后端分离架构，结合了成熟的企业级框架和现代化的用户界面设计，为酒店运营管理和客户服务提供了强有力的技术支撑。
+## 🔗 在线访问
+
+| 入口 | 地址 | 说明 |
+| --- | --- | --- |
+| **用户端（前台）** | https://mr-c-github.github.io/hotel/ | 房型浏览、在线预订、会员中心、积分商城 |
+| **管理后台** | https://mr-c-github.github.io/hotel/#/admin | 数据看板、房间/订单/会员/优惠券/积分商品管理 |
+| **后端 API** | https://contemporary-jeremy-recommendations-carriers.trycloudflare.com/api/health | 健康检查（返回数据库状态） |
+| **源码仓库** | https://github.com/Mr-C-github/hotel | 本仓库 |
+
+### 演示账号
+
+| 角色 | 账号 | 密码 / 验证码 |
+| --- | --- | --- |
+| 管理后台 | `admin` | `admin123` |
+| 会员（钻石） | `13800001111` | 任意 4 位数字（如 `8888`） |
+| 会员（金卡） | `13800002222` | 任意 4 位数字 |
+| 会员（银卡） | `13800003333` | 任意 4 位数字 |
+
+> 会员登录采用「手机号 + 验证码」形式，演示环境不校验真实验证码；未注册手机号会自动创建会员。
+
+## 🧱 系统架构
+
+```
+┌─────────────────────────┐         ┌──────────────────────────┐
+│  GitHub Pages（静态）    │  HTTPS  │  Node + Express 服务端    │
+│  Vue 3 + Vite + Router  │ ──────> │  真实 REST API + 鉴权      │
+│  前台 / 管理后台          │  CORS   │  SQLite 持久化（WAL）      │
+└─────────────────────────┘         └──────────────────────────┘
+                                          ▲
+                                          │ cloudflared 隧道（HTTPS）
+                                          │
+                                    本地/服务器 3000 端口
+```
+
+- **前端**：Vue 3 + Vue Router（hash 模式）+ Vite，无 UI 框架依赖，全部组件手写。
+- **后端**：Express 4 + better-sqlite3，分层为 `api.js`（路由）/ `db.js`（数据访问）/ `auth.js`（签名与鉴权）。
+- **鉴权**：HMAC-SHA256 签名 Token（`Authorization: Bearer <token>`），会员与管理员分角色；
+  管理员密码使用 `scrypt` 加盐哈希存储，比对使用 `timingSafeEqual`。
+- **降级策略**：前端启动时先探测 `/api/health`。后端不可用时自动切换为「本地演示模式」
+  （数据存 localStorage），保证静态站点永不白屏；页脚会显示当前连接状态。
 
 ## 🎯 核心特性
 
 ### 业务功能
-- **客房管理** - 房型配置、房间状态管理、价格策略
-- **预订系统** - 在线预订、订单管理、支付集成
-- **会员体系** - 用户注册、会员等级、积分系统
-- **优惠券系统** - 优惠券发放、使用跟踪、营销活动
-- **积分商城** - 积分兑换、商品管理、订单处理
-- **系统管理** - 用户权限、数据统计、系统配置
+- **客房管理** - 房型配置、房间状态管理、价格策略、库存联动
+- **预订系统** - 日期校验、优惠券抵扣、下单扣库存、取消回补库存
+- **会员体系** - 手机号登录、等级自动升级（银卡 2000 / 金卡 5000 / 钻石 10000 积分）
+- **优惠券系统** - 领取、去重、核销、库存与有效期管理
+- **积分商城** - 积分兑换、库存与销量联动、兑换记录
+- **系统管理** - 管理员鉴权、角色隔离、一键重置演示数据
 
 ### 技术特色
-- **响应式设计** - 完美适配PC端、平板和移动设备
-- **现代化UI** - 采用豪华酒店主题的视觉设计语言
-- **高性能** - 优化的数据库查询和前端渲染
-- **安全可靠** - 完善的权限控制和数据加密
-- **易于扩展** - 模块化架构，支持功能定制
+- **真实持久化** - SQLite 落盘，重启服务数据不丢
+- **事务保证** - 下单/取消/退房等涉及库存与积分的操作使用数据库事务
+- **接口自测** - `backend/scripts/smoke.mjs` 覆盖 31 项接口断言
+- **响应式设计** - 适配 PC、平板与移动端
+- **现代化 UI** - 金色 + 深灰 + 蓝的豪华酒店视觉语言
 
 ## 🛠️ 技术架构
 
-### 后端技术栈
-- **框架**: Spring Boot + RuoYi框架
-- **数据库**: MySQL 8.0
-- **安全**: Apache Shiro权限框架
-- **构建工具**: Maven
-- **开发语言**: Java 11+
+### 前端
+- **框架**：Vue 3（Composition API）+ Vue Router 4
+- **构建**：Vite 6
+- **状态**：`reactive` + `computed` 自建轻量 store，服务端/本地双模式
+- **样式**：原生 CSS + CSS 变量设计令牌，无第三方 UI 库
 
-### 前端技术栈
-- **框架**: Vue.js 3 + UniApp
-- **状态管理**: Pinia
-- **样式**: SCSS + 响应式设计
-- **构建工具**: Vite
-- **UI组件**: 自定义组件库
+### 后端
+- **框架**：Express 4（ESM）
+- **数据库**：SQLite（better-sqlite3，WAL 模式）
+- **鉴权**：HMAC-SHA256 Token + scrypt 密码哈希
+- **跨域**：cors 中间件（回显 Origin）
 
-### 部署架构
-- **应用服务器**: Spring Boot内嵌Tomcat
-- **数据库**: MySQL主从复制
-- **前端部署**: 静态资源CDN分发
-- **API网关**: 统一接口管理
+## 📁 项目结构
+
+```
+hotel/
+├── frontend/                     # 前端（Vue 3 + Vite）
+│   ├── public/
+│   │   ├── config.json           # 运行时配置：apiBase 指向后端地址
+│   │   └── img/                  # 房型与场景图片
+│   └── src/
+│       ├── api/client.js         # API 客户端（超时、错误、Token）
+│       ├── store/
+│       │   ├── index.js          # 状态 + 服务端/本地双模式调度
+│       │   └── localBackend.js   # 后端不可用时的本地演示实现
+│       ├── views/                # 首页/房型/详情/下单/会员/积分/登录
+│       │   └── admin/            # 看板/房间/订单/会员/优惠券/商品
+│       ├── router/
+│       └── styles/
+├── backend/                      # 后端（Express + SQLite）
+│   ├── src/
+│   │   ├── server.js             # 启动、CORS、静态托管、错误处理
+│   │   ├── api.js                # 全部 REST 接口
+│   │   ├── db.js                 # 建表、种子数据、行映射
+│   │   ├── auth.js               # Token 签名/校验、密码哈希、中间件
+│   │   ├── seed.js               # 数据初始化 CLI
+│   │   └── data/seed.js          # 种子数据（12 房型 / 6 会员 / 7 订单）
+│   └── scripts/smoke.mjs         # 接口冒烟测试
+└── .github/workflows/deploy.yml  # 前端自动构建发布到 gh-pages
+```
+
+## 🚀 本地运行
+
+### 1. 启动后端（含数据库初始化）
+
+```bash
+cd backend
+npm install
+npm start                 # http://localhost:3000
+# 可选：重置为初始数据
+npm run seed
+```
+
+首次启动会自动建表并写入种子数据（12 个房型、6 位会员、7 笔订单、6 张优惠券、6 件积分商品）。
+数据库文件位于 `backend/data/hotel.db`。
+
+### 2. 启动前端
+
+```bash
+cd frontend
+npm install
+npm run dev               # http://localhost:5173（/api 已代理到 3000）
+```
+
+### 3. 接口自测
+
+```bash
+cd backend
+node scripts/smoke.mjs                  # 默认测 http://localhost:3000
+node scripts/smoke.mjs https://你的后端地址
+```
+
+### 4. 生产构建（前后端同源）
+
+```bash
+cd frontend && npm run build
+# 后端会自动托管 frontend/dist，访问 http://localhost:3000 即为完整应用
+```
+
+## 🔌 API 一览
+
+| 方法 | 路径 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/health` | 公开 | 健康检查（含房间/订单数量） |
+| POST | `/api/auth/code` | 公开 | 发送验证码（演示） |
+| POST | `/api/auth/login` | 公开 | 会员登录 / 自动注册，返回 Token |
+| POST | `/api/auth/admin` | 公开 | 管理员登录 |
+| GET | `/api/bootstrap` | 可选 | 一次性拉取房型/优惠券/商品 + 当前身份数据 |
+| GET | `/api/me` | 会员 | 当前会员信息与已领券 |
+| PATCH | `/api/me` | 会员 | 修改昵称 |
+| GET | `/api/rooms` | 公开 | 房型列表 |
+| GET | `/api/rooms/:id` | 公开 | 房型详情 |
+| POST/PATCH/DELETE | `/api/rooms`、`/api/rooms/:id` | 管理员 | 房型增改删 |
+| GET | `/api/orders` | 会员/管理员 | 本人订单 / 全部订单 |
+| POST | `/api/orders` | 会员 | 创建订单（校验房态、日期、优惠券，扣库存） |
+| POST | `/api/orders/:id/cancel` | 会员/管理员 | 取消订单并回补库存 |
+| POST | `/api/orders/:id/checkin` | 管理员 | 办理入住 |
+| POST | `/api/orders/:id/checkout` | 管理员 | 办理退房并回补库存 |
+| GET | `/api/coupons` | 公开 | 优惠券列表 |
+| POST | `/api/coupons/:id/claim` | 会员 | 领取优惠券（去重、库存校验） |
+| GET | `/api/my-coupons` | 会员 | 我的优惠券 |
+| GET | `/api/products` | 公开 | 积分商品列表 |
+| POST | `/api/products/:id/redeem` | 会员 | 积分兑换（扣积分、扣库存、记流水） |
+| GET | `/api/redemptions` | 会员 | 兑换记录 |
+| GET | `/api/members` | 管理员 | 会员列表 |
+| PATCH | `/api/members/:id` | 管理员 | 修改会员 |
+| GET | `/api/stats` | 管理员 | 看板统计（营收/入住率/趋势/占比） |
+| POST | `/api/admin/reset` | 管理员 | 重置演示数据 |
 
 ## 🎨 设计理念
 
 ### 视觉设计
 系统采用现代化的酒店行业设计语言，以金色为主色调，营造奢华专业的品牌形象：
 
-- **色彩方案**: 金色(#D4AF37) + 深灰(#1a1a1a) + 蓝色(#2c5aa0)
-- **设计风格**: 现代简约 + 豪华质感
-- **交互体验**: 流畅动画 + 即时反馈
-- **布局结构**: 响应式网格 + 卡片式设计
-
-### 用户体验
-- **直观导航** - 清晰的信息架构和导航逻辑
-- **快速操作** - 简化的操作流程和智能表单
-- **个性化** - 基于用户行为的个性化推荐
-- **多端一致** - 跨平台的统一用户体验
-
-## 📱 功能模块
-
-### 客户端功能
-- **首页展示** - 酒店介绍、特色服务、推荐房型
-- **房型浏览** - 房型列表、详情查看、实时价格
-- **在线预订** - 日期选择、房型预订、支付处理
-- **个人中心** - 订单管理、会员信息、积分查询
-- **优惠活动** - 优惠券领取、特价房型、会员专享
-
-### 管理后台
-- **数据看板** - 经营数据统计、趋势分析
-- **房间管理** - 房型配置、房间状态、价格管理
-- **订单管理** - 预订处理、入住登记、账单管理
-- **会员管理** - 用户信息、等级管理、积分操作
-- **营销管理** - 优惠券配置、活动管理、数据分析
-- **系统设置** - 权限配置、参数设置、日志管理
-
-## 🚀 快速开始
-
-### 环境要求
-- Java 8 或更高版本
-- MySQL 8.0+
-- Node.js 16+
-- Maven 3.6+
-
-### 后端部署
-```bash
-# 进入后端目录
-cd RuoYi-4.8.1
-
-# 配置数据库
-# 修改 application.yml 中的数据库连接信息
-
-# 导入数据库
-mysql -u root -p < sql/ry_20250416.sql
-
-# 编译运行
-mvn clean compile
-mvn spring-boot:run
-```
-
-### 前端部署
-```bash
-# 进入前端目录
-cd frontend
-
-# 安装依赖
-npm install
-
-# 开发模式
-npm run dev
-
-# 生产构建
-npm run build
-```
-
-## 📊 项目结构
-
-```
-hotel-management-system/
-├── RuoYi-4.8.1/                  # 后端项目
-│   ├── ruoyi-admin/              # 管理后台模块
-│   ├── ruoyi-common/             # 通用工具模块
-│   ├── ruoyi-framework/          # 框架核心模块
-│   ├── ruoyi-hotel/              # 酒店业务模块
-│   └── sql/                      # 数据库脚本
-├── frontend/                     # 前端项目
-│   ├── src/                      # 源代码
-│   │   ├── pages/                # 页面组件
-│   │   ├── stores/               # 状态管理
-│   │   └── utils/                # 工具函数
-│   └── styles/                   # 样式文件
-```
-
-## 🔧 开发指南
-
-### 代码规范
-- **Java**: 遵循阿里巴巴Java开发规范
-- **JavaScript**: 使用ESLint + Prettier
-- **CSS**: BEM命名规范 + SCSS预处理
-- **Git**: 语义化提交信息
-
-### 数据库设计
-系统采用规范化的数据库设计，主要包含以下核心表：
-- 用户管理: sys_user, sys_role, sys_menu
-- 酒店业务: hotel_room, hotel_booking, hotel_member
-- 营销系统: hotel_coupon, hotel_product, hotel_order
-
-### API设计
-- **RESTful风格** - 统一的API设计规范
-- **统一响应格式** - 标准化的数据返回格式
-- **错误处理** - 完善的异常处理机制
-- **接口文档** - 详细的API文档说明
+- **色彩方案**：金色 `#D4AF37` + 深灰 `#1a1a1a` + 蓝色 `#2c5aa0`
+- **设计风格**：现代简约 + 豪华质感
+- **交互体验**：流畅动画 + 即时反馈
+- **布局结构**：响应式网格 + 卡片式设计
 
 ## 🔒 安全特性
 
-- **身份认证** - 基于Token的用户认证机制
-- **权限控制** - 细粒度的角色权限管理
-- **数据加密** - 敏感数据加密存储
-- **SQL注入防护** - 参数化查询防止SQL注入
-- **XSS防护** - 输入输出过滤防止跨站脚本攻击
+- **身份认证** - HMAC-SHA256 签名 Token，14 天有效期，服务端校验过期
+- **权限控制** - 会员 / 管理员角色隔离，后台接口强制 `requireAdmin`
+- **密码存储** - scrypt 加盐哈希，恒定时间比较防时序攻击
+- **输入校验** - 手机号、日期、人数、库存、积分等全链路服务端校验
+- **SQL 注入防护** - 全部使用参数化查询（prepared statement）
+- **越权防护** - 订单操作校验归属，会员无法访问他人订单或后台接口
 
 ## 📈 性能优化
 
-- **数据库优化** - 索引优化、查询优化
-- **缓存策略** - Redis缓存热点数据
-- **前端优化** - 代码分割、懒加载、CDN加速
-- **接口优化** - 分页查询、数据压缩
+- **数据库优化** - WAL 模式、主键与手机号索引、事务包裹多表写入
+- **前端优化** - 路由级代码分割、图片懒加载、gzip 后首屏约 53 KB JS
+- **接口优化** - `bootstrap` 聚合接口，单次请求完成首屏数据加载
 
-## 📞 技术支持
+## ⚠️ 关于后端地址
 
-如果您在使用过程中遇到问题或有改进建议，欢迎通过以下方式联系：
+后端当前通过 `cloudflared` 快速隧道对外提供服务，**隧道地址为临时地址**：
 
-- wx: xmdoor
+- 隧道进程停止或重启后地址会变化；
+- 地址变化时，只需修改 `frontend/public/config.json` 中的 `apiBase` 并重新部署（该文件为运行时配置，页面加载时读取）；
+- 后端不可用时，前端会自动降级为本地演示模式，页面仍可完整操作。
 
-## 🙏 致谢
-
-感谢以下开源项目为本系统提供的技术支持：
-- [RuoYi](https://github.com/yangzongzhuan/RuoYi) - 后端管理框架
-- [Vue.js](https://vuejs.org/) - 前端框架
-- [UniApp](https://uniapp.dcloud.io/) - 跨平台开发框架
-- [Element Plus](https://element-plus.org/) - UI组件库
+如需长期稳定的后端地址，可将 `backend/` 部署到任意支持 Node 的平台
+（Render / Railway / Fly.io / 自有服务器 / Docker），再把新地址填入 `config.json` 即可。
 
 ## 💻 项目预览
 
@@ -198,7 +224,7 @@ hotel-management-system/
 
 ![前端登录](hotel5.jpg)
 
-![前羰登录成功](hotel6.jpg)
+![前端登录成功](hotel6.jpg)
 
 ![订单](hotel7.jpg)
 
@@ -220,7 +246,18 @@ hotel-management-system/
 
 ![商品订单](hotel14.jpg)
 
----
+## 📞 技术支持
 
+如果你在使用过程中遇到问题或有改进建议，欢迎联系：
 
+- wx: xmdoor
 
+## 🙏 致谢
+
+感谢以下开源项目为本系统提供的技术支持：
+
+- [Vue.js](https://vuejs.org/) - 前端框架
+- [Vite](https://vite.dev/) - 构建工具
+- [Express](https://expressjs.com/) - 后端框架
+- [SQLite](https://www.sqlite.org/) - 嵌入式数据库
+- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/) - 内网穿透

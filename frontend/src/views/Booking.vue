@@ -44,18 +44,20 @@ const payable = computed(() => Math.max(0, subtotal.value - discount.value))
 
 const pointsEarn = computed(() => Math.floor(payable.value / 10))
 
-function submit() {
+async function submit() {
   if (!room.value) return
   submitting.value = true
   try {
-    const order = createOrder({
+    const order = await createOrder({
+      roomId: room.value.id,
       room: room.value,
       checkIn: checkIn.value,
       checkOut: checkOut.value,
       guests: guests.value,
       contactName: contactName.value,
       contactPhone: contactPhone.value,
-      couponId: couponId.value
+      couponId: couponId.value,
+      remark: remark.value
     })
     done.value = order
     toast('预订成功，订单号 ' + order.id)

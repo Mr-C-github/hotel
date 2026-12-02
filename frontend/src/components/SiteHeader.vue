@@ -32,8 +32,8 @@ watch(
   }
 )
 
-function doLogout() {
-  logout()
+async function doLogout() {
+  await logout()
   toast('已退出登录')
   router.push('/')
 }

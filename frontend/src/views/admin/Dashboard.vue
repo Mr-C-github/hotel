@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { state, stats, revenueTrend, typeShare, money } from '../../store'
+import { stats, revenueTrend, typeShare, money, state } from '../../store'
 
 const router = useRouter()
 
@@ -123,7 +123,7 @@ const statusClass = (s) => ({
         <ul class="todo">
           <li><span class="dot orange"></span>待入住订单 {{ stats.pending }} 笔，请提前排房</li>
           <li><span class="dot green"></span>今日退房 2 间，注意查房</li>
-          <li><span class="dot blue"></span>优惠券「{{ state.coupons[0].name }}」库存充足</li>
+            <li><span class="dot blue"></span>优惠券「{{ state.coupons[0] ? state.coupons[0].name : '暂无' }}」库存充足</li>
           <li><span class="dot gold"></span>积分商品 {{ state.products.filter(p => p.stock < 50).length }} 件库存偏低</li>
         </ul>
       </div>

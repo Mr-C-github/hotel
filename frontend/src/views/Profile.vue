@@ -66,32 +66,36 @@ function changeTab(t) {
   router.replace({ query: { ...route.query, tab: t } })
 }
 
-function doCancel(o) {
+async function doCancel(o) {
   try {
-    cancelOrder(o.id)
+    await cancelOrder(o.id)
     toast('订单已取消')
   } catch (e) {
     toastError(e)
   }
 }
 
-function doClaim(c) {
+async function doClaim(c) {
   try {
-    claimCoupon(c.id)
+    await claimCoupon(c.id)
     toast('领取成功：' + c.name)
   } catch (e) {
     toastError(e)
   }
 }
 
-function saveName() {
+async function saveName() {
   if (!nameInput.value.trim()) {
     toastError(new Error('昵称不能为空'))
     return
   }
-  updateProfile(nameInput.value.trim())
-  editing.value = false
-  toast('资料已更新')
+  try {
+    await updateProfile(nameInput.value.trim())
+    editing.value = false
+    toast('资料已更新')
+  } catch (e) {
+    toastError(e)
+  }
 }
 
 onMounted(() => {

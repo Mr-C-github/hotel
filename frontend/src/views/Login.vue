@@ -17,7 +17,15 @@ const loading = ref(false)
 
 let timer = null
 
-const demos = computed(() => state.members.slice(0, 3))
+const fallbackDemos = [
+  { id: 'M001', name: '张伟', phone: '13800001111', level: '钻石', points: 12680 },
+  { id: 'M002', name: '李娜', phone: '13800002222', level: '金卡', points: 7320 },
+  { id: 'M003', name: '王芳', phone: '13800003333', level: '银卡', points: 2860 }
+]
+
+const demos = computed(() =>
+  state.members && state.members.length >= 3 ? state.members.slice(0, 3) : fallbackDemos
+)
 
 function sendCode() {
   if (!/^1\d{10}$/.test(phone.value)) {
@@ -35,12 +43,12 @@ function sendCode() {
   }, 1000)
 }
 
-function submit() {
+async function submit() {
   error.value = ''
   loading.value = true
   try {
-    const m = login(phone.value, code.value)
-    toast('欢迎回来，' + m.name)
+    const m = await login(phone.value, code.value)
+    toast('欢迎回来，' + (m && m.name ? m.name : '会员'))
     const redirect = route.query.redirect ? String(route.query.redirect) : '/profile'
     router.replace(redirect)
   } catch (e) {
@@ -50,10 +58,10 @@ function submit() {
   }
 }
 
-function quick(m) {
+async function quick(m) {
   phone.value = m.phone
   code.value = '8888'
-  submit()
+  await submit()
 }
 
 onMounted(() => {

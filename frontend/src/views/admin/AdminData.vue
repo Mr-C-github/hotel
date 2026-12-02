@@ -9,7 +9,12 @@ import {
   deleteRoom,
   checkInOrder,
   checkOutOrder,
-  cancelOrder
+  cancelOrder,
+  updateMember,
+  addProduct,
+  updateProduct,
+  addCoupon,
+  updateCoupon
 } from '../../store'
 import { toast, toastError } from '../../composables/useToast'
 import { img } from '../../utils/img'
@@ -176,66 +181,85 @@ function openEdit(row) {
   showForm.value = true
 }
 
-function save() {
+async function save() {
   try {
     const payload = { ...form.value }
+    const editing = editingId.value
+
     if (resource.value === 'rooms') {
       if (!payload.name) throw new Error('请填写房型名称')
-      if (editingId.value) updateRoom(editingId.value, payload)
-      else addRoom(payload)
-    } else {
-      const list = state[resource.value]
-      if (editingId.value) {
-        const idx = list.findIndex((x) => x.id === editingId.value)
-        if (idx > -1) list[idx] = { ...list[idx], ...payload }
-      } else {
-        const prefix = { members: 'M', coupons: 'C', products: 'P' }[resource.value] || 'X'
-        const num = String(list.length + 1).padStart(3, '0')
-        const item = { id: prefix + num, used: 0, sold: 0, joined: new Date().toISOString().slice(0, 10), ...payload }
-        list.unshift(item)
-      }
+      if (editing) await updateRoom(editing, payload)
+      else await addRoom(payload)
+    } else if (resource.value === 'members') {
+      if (!payload.name) throw new Error('请填写姓名')
+      await updateMember(editing, payload)
+    } else if (resource.value === 'products') {
+      if (!payload.name) throw new Error('请填写商品名称')
+      if (editing) await updateProduct(editing, payload)
+      else await addProduct(payload)
+    } else if (resource.value === 'coupons') {
+      if (!payload.name) throw new Error('请填写优惠券名称')
+      if (editing) await updateCoupon(editing, payload)
+      else await addCoupon(payload)
     }
+
     showForm.value = false
-    toast('保存成功')
+    toast(editing ? '保存成功' : '新增成功')
   } catch (e) {
     toastError(e)
   }
 }
 
-function remove(row) {
+async function remove(row) {
   if (!confirm(`确定删除「${row.name}」吗？`)) return
-  deleteRoom(row.id)
-  toast('已删除')
-}
-
-function doCheckIn(o) {
-  checkInOrder(o.id)
-  toast('已办理入住')
-}
-
-function doCheckOut(o) {
-  checkOutOrder(o.id)
-  toast('已办理退房')
-}
-
-function doCancel(o) {
   try {
-    cancelOrder(o.id)
+    await deleteRoom(row.id)
+    toast('已删除')
+  } catch (e) {
+    toastError(e)
+  }
+}
+
+async function doCheckIn(o) {
+  try {
+    await checkInOrder(o.id)
+    toast('已办理入住')
+  } catch (e) {
+    toastError(e)
+  }
+}
+
+async function doCheckOut(o) {
+  try {
+    await checkOutOrder(o.id)
+    toast('已办理退房')
+  } catch (e) {
+    toastError(e)
+  }
+}
+
+async function doCancel(o) {
+  try {
+    await cancelOrder(o.id)
     toast('订单已取消')
   } catch (e) {
     toastError(e)
   }
 }
 
-function toggleStatus(row) {
-  if (resource.value === 'rooms') {
-    updateRoom(row.id, { status: row.status === '在售' ? '停售' : '在售' })
-  } else if (resource.value === 'products') {
-    row.status = row.status === '上架' ? '下架' : '上架'
-  } else if (resource.value === 'coupons') {
-    row.status = row.status === '进行中' ? '已结束' : '进行中'
+async function toggleStatus(row) {
+  try {
+    if (resource.value === 'rooms') {
+      await updateRoom(row.id, { status: row.status === '在售' ? '停售' : '在售' })
+    } else if (resource.value === 'products') {
+      await updateProduct(row.id, { status: row.status === '上架' ? '下架' : '上架' })
+    } else if (resource.value === 'coupons') {
+      await updateCoupon(row.id, { status: row.status === '进行中' ? '已结束' : '进行中' })
+    }
+    toast('状态已更新')
+  } catch (e) {
+    toastError(e)
   }
-  toast('状态已更新')
 }
 
 watch(resource, () => {

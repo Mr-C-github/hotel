@@ -1,0 +1,22 @@
+{
+  "name": "hotel-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "云顶大酒店预订管理系统 - 真实后端服务 (Express + SQLite)",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js --force",
+    "reset": "node src/seed.js --reset"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

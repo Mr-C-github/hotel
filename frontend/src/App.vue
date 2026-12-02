@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import SiteHeader from './components/SiteHeader.vue'
+import { state } from './store'
 import { toasts } from './composables/useToast'
 
 const route = useRoute()
@@ -55,8 +56,11 @@ const isAdmin = computed(() => route.path.startsWith('/admin'))
       <div class="footer-bottom">
         <div class="container between">
           <span>© 2026 云顶大酒店 · 酒店预订管理系统</span>
-          <span class="footer-note">演示站点 · 数据保存在本地浏览器</span>
-        </div>
+          <span class="footer-note">
+            <span class="dot-status" :class="state.mode === 'server' ? 'on' : 'off'"></span>
+            {{ state.mode === 'server' ? '已连接 SQLite 后端（真实接口）' : '本地演示模式（后端未连接）' }}
+          </span>
+          <span v-if="state.mode !== 'server' && state.bootError" class="footer-err">{{ state.bootError }}</span>        </div>
       </div>
     </footer>
   </template>
@@ -165,6 +169,26 @@ const isAdmin = computed(() => route.path.startsWith('/admin'))
 
 .footer-note {
   color: rgba(212, 175, 55, 0.6);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dot-status {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-status.on {
+  background: #35c07f;
+  box-shadow: 0 0 0 3px rgba(53, 192, 127, 0.18);
+}
+
+.dot-status.off {
+  background: #c8871f;
+  box-shadow: 0 0 0 3px rgba(200, 135, 31, 0.18);
 }
 
 .toast-layer {

@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { bootstrap, state } from '../store'
 
 const routes = [
   { path: '/', name: 'home', component: () => import('../views/Home.vue'), meta: { title: '首页' } },
@@ -8,6 +9,12 @@ const routes = [
   { path: '/points', name: 'points', component: () => import('../views/PointsShop.vue'), meta: { title: '积分商城' } },
   { path: '/login', name: 'login', component: () => import('../views/Login.vue'), meta: { title: '会员登录' } },
   { path: '/profile', name: 'profile', component: () => import('../views/Profile.vue'), meta: { title: '会员中心', auth: true } },
+  {
+    path: '/admin/login',
+    name: 'admin-login',
+    component: () => import('../views/admin/AdminLogin.vue'),
+    meta: { title: '管理员登录', adminGuest: true }
+  },
   {
     path: '/admin',
     component: () => import('../views/admin/AdminLayout.vue'),
@@ -30,6 +37,20 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0 }
   }
+})
+
+router.beforeEach(async (to) => {
+  await bootstrap()
+
+  // 服务端模式下后台需要管理员登录；本地演示模式保持可直接访问
+  if (to.path.startsWith('/admin/login')) return true
+  if (to.path.startsWith('/admin') && state.mode === 'server' && !state.admin) {
+    return { path: '/admin/login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta && to.meta.auth && state.mode === 'server' && !state.user) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  return true
 })
 
 router.afterEach((to) => {

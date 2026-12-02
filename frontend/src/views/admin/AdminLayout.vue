@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { stats, resetDemo } from '../../store'
+import { stats, resetDemo, state, adminLogout, isServerMode } from '../../store'
 import { toast } from '../../composables/useToast'
 
 const route = useRoute()
@@ -26,11 +26,21 @@ const todayStr = new Date().toLocaleDateString('zh-CN', {
   weekday: 'long'
 })
 
-function doReset() {
+async function doReset() {
   if (!confirm('确定要重置所有演示数据吗？本地修改将丢失。')) return
-  resetDemo()
-  toast('演示数据已重置')
-  router.push('/admin')
+  try {
+    await resetDemo()
+    toast('演示数据已重置')
+    router.push('/admin')
+  } catch (e) {
+    toast(e && e.message ? e.message : '重置失败', 'error')
+  }
+}
+
+async function doLogout() {
+  await adminLogout()
+  toast('已退出管理后台')
+  router.push('/admin/login')
 }
 </script>
 
@@ -80,9 +90,16 @@ function doReset() {
           </div>
         </div>
         <div class="row">
+          <span class="badge" :class="isServerMode ? 'badge-green' : 'badge-orange'">
+            {{ isServerMode ? 'SQLite 后端' : '本地演示' }}
+          </span>
           <span class="badge badge-gold">待入住 {{ stats.pending }}</span>
           <span class="badge badge-blue">入住中 {{ stats.occupancy }}%</span>
           <RouterLink to="/" class="btn btn-ghost btn-sm">前台预览</RouterLink>
+          <template v-if="state.admin">
+            <span class="admin-name">{{ state.admin.username }}</span>
+            <button class="btn btn-ghost btn-sm" @click="doLogout">退出</button>
+          </template>
         </div>
       </header>
 
@@ -249,6 +266,12 @@ function doReset() {
   background: #fff;
   cursor: pointer;
   font-size: 15px;
+}
+
+.admin-name {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .content {

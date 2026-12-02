@@ -1,0 +1,4 @@
+{
+  "apiBase": "https://contemporary-jeremy-recommendations-carriers.trycloudflare.com",
+  "note": "apiBase 为后端公网地址；留空表示同源（后端托管前端时）。此文件为运行时配置，修改后无需重新构建即可生效。"
+}
