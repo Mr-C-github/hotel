@@ -1,5 +1,8 @@
 {
-  "apiBases": [],
-  "apiBase": "https://contemporary-jeremy-recommendations-carriers.trycloudflare.com",
-  "note": "候选后端地址：apiBases 为数组，按顺序探测并自动切换到第一个可用地址；apiBase 为单个地址。均留空则使用同源（后端托管前端时）。运行时配置，改完无需重新构建。"
+  "apiBases": [
+    "https://hotel-api.yunding-hotel.workers.dev",
+    "https://contemporary-jeremy-recommendations-carriers.trycloudflare.com"
+  ],
+  "apiBase": "",
+  "note": "候选后端地址，按顺序探测并自动切换到第一个可用地址。第一项为 Cloudflare Workers + D1 常驻服务，第二项为本地隧道兜底；均不可用时自动降级为本地演示模式。"
 }

@@ -2,8 +2,8 @@
 
 # 🏨 现代化酒店管理系统
 
-> 全栈实现：**Vue 3 前端 + Node/Express 服务端 + SQLite 数据库**
-> 前端托管在 GitHub Pages，后端通过 HTTPS 隧道对外提供真实接口。
+> 全栈实现：**Vue 3 前端 + 双后端（Cloudflare Workers + D1 / Node + Express + SQLite）**
+> 前端托管在 GitHub Pages，后端为 Cloudflare Workers + D1 常驻服务（免费、无需绑卡）。
 
 ## 🔗 在线访问
 
@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | **用户端（前台）** | https://mr-c-github.github.io/hotel/ | 房型浏览、在线预订、会员中心、积分商城 |
 | **管理后台** | https://mr-c-github.github.io/hotel/#/admin | 数据看板、房间/订单/会员/优惠券/积分商品管理 |
-| **后端 API** | https://contemporary-jeremy-recommendations-carriers.trycloudflare.com/api/health | 健康检查（返回数据库状态） |
+| **后端 API（常驻）** | https://hotel-api.yunding-hotel.workers.dev/api/health | Cloudflare Workers + D1，健康检查 |
 | **源码仓库** | https://github.com/Mr-C-github/hotel | 本仓库 |
 
 ### 演示账号
@@ -28,21 +28,23 @@
 ## 🧱 系统架构
 
 ```
-┌─────────────────────────┐         ┌──────────────────────────┐
-│  GitHub Pages（静态）    │  HTTPS  │  Node + Express 服务端    │
-│  Vue 3 + Vite + Router  │ ──────> │  真实 REST API + 鉴权      │
-│  前台 / 管理后台          │  CORS   │  SQLite 持久化（WAL）      │
-└─────────────────────────┘         └──────────────────────────┘
-                                          ▲
-                                          │ cloudflared 隧道（HTTPS）
-                                          │
-                                    本地/服务器 3000 端口
+┌───────────────────────────┐   HTTPS   ┌──────────────────────────────┐
+│  GitHub Pages（静态托管）   │ ────────> │  Cloudflare Workers（常驻）    │
+│  Vue 3 + Vite + Router     │   CORS    │  真实 REST API + Token 鉴权    │
+│  前台 / 管理后台            │           │  D1 数据库（SQLite 兼容）       │
+└───────────────────────────┘           └──────────────────────────────┘
+                                              ▲
+                                              │ 兜底：cloudflared 隧道
+                                              │ （本机 Node + Express + SQLite）
 ```
 
 - **前端**：Vue 3 + Vue Router（hash 模式）+ Vite，无 UI 框架依赖，全部组件手写。
-- **后端**：Express 4 + better-sqlite3，分层为 `api.js`（路由）/ `db.js`（数据访问）/ `auth.js`（签名与鉴权）。
+- **后端（主）**：Cloudflare Workers 单文件路由 + `db.js`（D1 数据访问）+ `auth.js`（HMAC/PBKDF2），
+  代码位于 `worker/`，全局免费额度、无冷启动休眠。
+- **后端（备）**：`backend/` 为 Node + Express + better-sqlite3 版本，功能与接口完全一致，
+  可在任意服务器 / Docker 运行，作为隧道兜底或本地开发环境。
 - **鉴权**：HMAC-SHA256 签名 Token（`Authorization: Bearer <token>`），会员与管理员分角色；
-  管理员密码使用 `scrypt` 加盐哈希存储，比对使用 `timingSafeEqual`。
+  管理员密码使用 `scrypt`（Node 版）/ `PBKDF2-SHA256`（Workers 版）加盐哈希存储。
 - **降级策略**：前端启动时先探测 `/api/health`。后端不可用时自动切换为「本地演示模式」
   （数据存 localStorage），保证静态站点永不白屏；页脚会显示当前连接状态。
 
@@ -57,9 +59,10 @@
 - **系统管理** - 管理员鉴权、角色隔离、一键重置演示数据
 
 ### 技术特色
-- **真实持久化** - SQLite 落盘，重启服务数据不丢
-- **事务保证** - 下单/取消/退房等涉及库存与积分的操作使用数据库事务
-- **接口自测** - `backend/scripts/smoke.mjs` 覆盖 31 项接口断言
+- **真实持久化** - D1 / SQLite 落盘，重启与重新部署数据不丢
+- **事务保证** - 下单/取消/退房等涉及库存与积分的操作使用数据库事务（D1 `batch` 原子执行）
+- **接口自测** - `backend/scripts/smoke.mjs` 覆盖 31 项接口断言，两套后端共用同一套用例
+- **多后端自动切换** - 前端按序探测候选地址，主后端不可用自动降级
 - **响应式设计** - 适配 PC、平板与移动端
 - **现代化 UI** - 金色 + 深灰 + 蓝的豪华酒店视觉语言
 
@@ -71,7 +74,13 @@
 - **状态**：`reactive` + `computed` 自建轻量 store，服务端/本地双模式
 - **样式**：原生 CSS + CSS 变量设计令牌，无第三方 UI 库
 
-### 后端
+### 后端（主：Cloudflare Workers + D1）
+- **运行时**：Cloudflare Workers（免费额度，无冷启动休眠）
+- **数据库**：D1（SQLite 兼容，免费 5GB 存储）
+- **鉴权**：WebCrypto HMAC-SHA256 Token + PBKDF2-SHA256 密码哈希
+- **跨域**：响应头回显 Origin，支持预检
+
+### 后端（备：Node + Express + SQLite）
 - **框架**：Express 4（ESM）
 - **数据库**：SQLite（better-sqlite3，WAL 模式）
 - **鉴权**：HMAC-SHA256 Token + scrypt 密码哈希
@@ -94,7 +103,16 @@ hotel/
 │       │   └── admin/            # 看板/房间/订单/会员/优惠券/商品
 │       ├── router/
 │       └── styles/
-├── backend/                      # 后端（Express + SQLite）
+├── worker/                       # 后端（Cloudflare Workers + D1，主）
+│   ├── src/
+│   │   ├── index.js              # 入口：路由分发、CORS、错误处理
+│   │   ├── api.js                # 全部 REST 接口
+│   │   ├── db.js                 # 建表、种子数据、D1 访问、行映射
+│   │   ├── auth.js               # Token 签名/校验、PBKDF2 密码哈希
+│   │   └── seed.js               # 种子数据（12 房型 / 6 会员 / 7 订单）
+│   ├── schema.sql                # D1 表结构（可选手动执行）
+│   └── wrangler.toml             # Worker 与 D1 绑定配置
+├── backend/                      # 后端（Express + SQLite，备/本地）
 │   ├── src/
 │   │   ├── server.js             # 启动、CORS、静态托管、错误处理
 │   │   ├── api.js                # 全部 REST 接口
@@ -102,46 +120,58 @@ hotel/
 │   │   ├── auth.js               # Token 签名/校验、密码哈希、中间件
 │   │   ├── seed.js               # 数据初始化 CLI
 │   │   └── data/seed.js          # 种子数据（12 房型 / 6 会员 / 7 订单）
-│   └── scripts/smoke.mjs         # 接口冒烟测试
-└── .github/workflows/deploy.yml  # 前端自动构建发布到 gh-pages
+│   └── scripts/smoke.mjs         # 接口冒烟测试（两套后端共用）
+└── .github/workflows/
+    ├── deploy.yml                # 前端自动构建发布到 gh-pages
+    └── deploy-worker.yml         # Worker 自动部署（需配置 API Token）
 ```
 
 ## 🚀 本地运行
 
-### 1. 启动后端（含数据库初始化）
+### 1. 启动 Worker 后端（推荐，无需 Cloudflare 账号）
+
+```bash
+cd worker
+npm install
+npx wrangler dev            # http://localhost:8787，使用本地 D1 模拟
+```
+
+首次请求会自动建表并写入种子数据，数据落在 `.wrangler/state` 本地目录。
+
+### 2. 启动 Node 后端（备选）
 
 ```bash
 cd backend
 npm install
-npm start                 # http://localhost:3000
+npm start                   # http://localhost:3000
 # 可选：重置为初始数据
 npm run seed
 ```
 
-首次启动会自动建表并写入种子数据（12 个房型、6 位会员、7 笔订单、6 张优惠券、6 件积分商品）。
 数据库文件位于 `backend/data/hotel.db`。
 
-### 2. 启动前端
+### 3. 启动前端
 
 ```bash
 cd frontend
 npm install
-npm run dev               # http://localhost:5173（/api 已代理到 3000）
+npm run dev                 # http://localhost:5173（/api 已代理到 3000）
 ```
 
-### 3. 接口自测
+### 4. 接口自测
 
 ```bash
 cd backend
-node scripts/smoke.mjs                  # 默认测 http://localhost:3000
-node scripts/smoke.mjs https://你的后端地址
+node scripts/smoke.mjs                              # 默认测 http://localhost:3000
+node scripts/smoke.mjs http://localhost:8787        # 测本地 Worker
+node scripts/smoke.mjs https://hotel-api.yunding-hotel.workers.dev   # 测线上
 ```
 
-### 4. 生产构建（前后端同源）
+### 5. 生产构建（前后端同源）
 
 ```bash
 cd frontend && npm run build
-# 后端会自动托管 frontend/dist，访问 http://localhost:3000 即为完整应用
+# Node 后端会自动托管 frontend/dist，访问 http://localhost:3000 即为完整应用
 ```
 
 ## 🔌 API 一览
@@ -187,59 +217,64 @@ cd frontend && npm run build
 ## 🔒 安全特性
 
 - **身份认证** - HMAC-SHA256 签名 Token，14 天有效期，服务端校验过期
-- **权限控制** - 会员 / 管理员角色隔离，后台接口强制 `requireAdmin`
-- **密码存储** - scrypt 加盐哈希，恒定时间比较防时序攻击
+- **权限控制** - 会员 / 管理员角色隔离，后台接口强制管理员校验
+- **密码存储** - scrypt（Node）/ PBKDF2-SHA256（Workers）加盐哈希，恒定时间比较防时序攻击
 - **输入校验** - 手机号、日期、人数、库存、积分等全链路服务端校验
 - **SQL 注入防护** - 全部使用参数化查询（prepared statement）
 - **越权防护** - 订单操作校验归属，会员无法访问他人订单或后台接口
 
 ## 📈 性能优化
 
-- **数据库优化** - WAL 模式、主键与手机号索引、事务包裹多表写入
+- **数据库优化** - 主键与手机号索引、`batch` 原子事务包裹多表写入、WAL（Node 版）
 - **前端优化** - 路由级代码分割、图片懒加载、gzip 后首屏约 53 KB JS
 - **接口优化** - `bootstrap` 聚合接口，单次请求完成首屏数据加载
 
-## 🚢 部署后端到 Render（常驻地址）
+## 🚢 部署后端到 Cloudflare Workers + D1
 
-仓库已内置 Render Blueprint（`render.yaml`）与 `backend/Dockerfile`，无需手工配置：
-
-1. 打开 [Render Dashboard](https://dashboard.render.com/) → **New** → **Blueprint**
-2. 选择 GitHub 仓库 `Mr-C-github/hotel` → **Apply**
-3. 等待构建完成，得到形如 `https://hotel-api-xxxx.onrender.com` 的地址
-4. 把该地址写入 `frontend/public/config.json` 的 `apiBase`，提交后 GitHub Pages 会自动重新部署
-
-也可以用命令行设置仓库变量，让定时任务帮你保持后端不休眠：
+完全免费、无需绑卡，地址永久且不休眠。仓库已内置 `worker/`，只需三步：
 
 ```bash
-gh variable set HOTEL_API_URL --body "https://hotel-api-xxxx.onrender.com"
+cd worker
+npm install
+npx wrangler login                       # 浏览器授权一次
+npx wrangler d1 create hotel-db          # 创建 D1，把返回的 database_id 填进 wrangler.toml
+npx wrangler secret put AUTH_SECRET      # 输入一个随机长字符串（Token 签名密钥）
+npx wrangler deploy                      # 得到 https://hotel-api.<你的子域名>.workers.dev
 ```
 
-> 免费实例 15 分钟无请求会休眠（冷启动约 30-60 秒）。`.github/workflows/keepalive.yml`
-> 每 10 分钟唤醒一次；前端也提供了「重试连接后端」按钮，服务醒来后点一下即可切换到真实接口。
-> 免费实例的磁盘为临时盘，重新部署会回到初始种子数据；如需持久化，挂载 Disk 并设置
-> `DATA_DIR=/var/data` 即可。
+首次访问任意接口时会自动建表并写入种子数据，无需手动迁移。
 
-其他平台（Railway / Fly.io / 自有服务器）可直接用 Docker 部署：
+最后把地址写入 `frontend/public/config.json` 的 `apiBases` 首位，提交后 GitHub Pages 自动重新部署。
+
+> 如需 CI 自动部署 Worker：在仓库添加 Secret `CLOUDFLARE_API_TOKEN` 与变量 `CLOUDFLARE_ACCOUNT_ID`，
+> `.github/workflows/deploy-worker.yml` 会在 `worker/**` 变更时自动发布；未配置时该工作流自动跳过。
+
+### 备选：Render / Docker 自托管
+
+Render 需要绑卡验证（免费实例还有 15 分钟休眠），仓库保留了 `render.yaml` 与 `backend/Dockerfile`：
+
+1. [Render Dashboard](https://dashboard.render.com/) → **New** → **Blueprint** → 选本仓库 → **Apply**
+2. 或用 Docker 自行部署：
 
 ```bash
 docker build -t hotel-api ./backend
 docker run -p 3000:3000 -v hotel-data:/app/data hotel-api
-```
 
-仓库根目录另提供 `docker-compose.yml`，一条命令起完整应用（后端 + 同源前端）：
-
-```bash
+# 或一条命令起完整应用（后端 + 同源前端）
 docker compose up -d --build     # 访问 http://localhost:3000
 ```
 
 ## ⚠️ 关于后端地址
 
-后端有两条部署路径：
-
 | 方式 | 地址稳定性 | 说明 |
 | --- | --- | --- |
-| Render 常驻服务 | 稳定 | 见上一节，免费实例会休眠 |
+| Cloudflare Workers + D1 | 稳定 | 当前线上使用，免费无休眠 |
 | cloudflared 快速隧道 | 临时 | 本机运行时可用，进程停止后地址失效 |
+| Render 常驻服务 | 稳定 | 需绑卡，免费实例会休眠 |
+
+> **中国大陆网络提示**：`workers.dev` 域名在部分网络环境下会被 DNS 污染，直连可能失败。
+> 此时页面会自动切换到下一个候选地址（隧道）或降级为本地演示模式，不会白屏。
+> 如需国内稳定访问，可给 Worker 绑定自有域名（Cloudflare 免费套餐支持 Custom Domain）。
 
 ### 多地址自动切换
 
@@ -248,7 +283,7 @@ docker compose up -d --build     # 访问 http://localhost:3000
 ```json
 {
   "apiBases": [
-    "https://hotel-api-xxxx.onrender.com",
+    "https://hotel-api.yunding-hotel.workers.dev",
     "https://xxx.trycloudflare.com"
   ],
   "apiBase": ""
@@ -318,6 +353,8 @@ docker compose up -d --build     # 访问 http://localhost:3000
 
 - [Vue.js](https://vuejs.org/) - 前端框架
 - [Vite](https://vite.dev/) - 构建工具
-- [Express](https://expressjs.com/) - 后端框架
+- [Cloudflare Workers](https://workers.cloudflare.com/) - 常驻后端运行时
+- [Cloudflare D1](https://developers.cloudflare.com/d1/) - Serverless SQLite 数据库
+- [Express](https://expressjs.com/) - 兜底后端框架
 - [SQLite](https://www.sqlite.org/) - 嵌入式数据库
 - [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/) - 内网穿透

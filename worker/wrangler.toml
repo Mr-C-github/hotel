@@ -1,0 +1,13 @@
+name = "hotel-api"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# 首次请求会自动建表并写入种子数据，无需手动执行迁移
+[[d1_databases]]
+binding = "DB"
+database_name = "hotel-db"
+database_id = "af1a1c40-36e8-4f7c-9d00-6de8e398bb2a"
+
+[observability]
+enabled = true
