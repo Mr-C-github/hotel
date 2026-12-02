@@ -1,5 +1,5 @@
 import { reactive, computed, watch } from 'vue'
-import { api, tokens, ApiError, resolveApiBase, healthCheck } from '../api/client'
+import { api, tokens, ApiError, resolveEndpoint, resetEndpointCache } from '../api/client'
 import { createLocalBackend } from './localBackend'
 
 /* ================= 状态 ================= */
@@ -9,6 +9,7 @@ export const state = reactive({
   connecting: false,
   bootError: '',
   apiBase: '',
+  candidates: [],
   serverInfo: null,
   user: null,
   admin: null,
@@ -147,10 +148,17 @@ export function bootstrap() {
   if (bootPromise) return bootPromise
   bootPromise = (async () => {
     try {
-      state.apiBase = await resolveApiBase()
-      const health = await healthCheck(20000)
-      if (!health || !health.ok) throw new Error('后端健康检查未通过（服务可能正在冷启动）')
-      state.serverInfo = health
+      const ep = await resolveEndpoint({ perTry: 8000, totalBudget: 24000 })
+      state.apiBase = ep.base
+      state.candidates = ep.tried
+      if (!ep.health) {
+        throw new Error(
+          ep.tried.length
+            ? `已尝试 ${ep.tried.length} 个后端地址均不可达（服务可能正在冷启动）`
+            : '未配置后端地址'
+        )
+      }
+      state.serverInfo = ep.health
       state.mode = 'server'
       await refresh()
       state.bootError = ''
@@ -171,6 +179,7 @@ export function bootstrap() {
  */
 export async function retryServer() {
   state.connecting = true
+  resetEndpointCache()
   bootPromise = null
   try {
     return await bootstrap()

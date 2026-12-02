@@ -226,6 +226,12 @@ docker build -t hotel-api ./backend
 docker run -p 3000:3000 -v hotel-data:/app/data hotel-api
 ```
 
+仓库根目录另提供 `docker-compose.yml`，一条命令起完整应用（后端 + 同源前端）：
+
+```bash
+docker compose up -d --build     # 访问 http://localhost:3000
+```
+
 ## ⚠️ 关于后端地址
 
 后端有两条部署路径：
@@ -235,8 +241,25 @@ docker run -p 3000:3000 -v hotel-data:/app/data hotel-api
 | Render 常驻服务 | 稳定 | 见上一节，免费实例会休眠 |
 | cloudflared 快速隧道 | 临时 | 本机运行时可用，进程停止后地址失效 |
 
-隧道地址变化时，只需修改 `frontend/public/config.json` 中的 `apiBase` 并重新部署（该文件为运行时配置，页面加载时读取）；
-后端不可用时，前端会自动降级为本地演示模式，页面仍可完整操作。
+### 多地址自动切换
+
+`frontend/public/config.json` 支持配置多个候选后端，前端启动时按顺序探测并自动切到第一个可用地址：
+
+```json
+{
+  "apiBases": [
+    "https://hotel-api-xxxx.onrender.com",
+    "https://xxx.trycloudflare.com"
+  ],
+  "apiBase": ""
+}
+```
+
+- 探测顺序：`localStorage` 手动覆盖 → `apiBases` 数组 → `apiBase` → 构建期 `VITE_API_BASE` → 同源
+- 全部不可达时自动降级为本地演示模式，页脚显示原因并提供「重试连接后端」按钮
+- 该文件为运行时配置，改完只需重新部署静态站点，无需改动代码
+
+隧道地址变化时，只需修改 `apiBase` 并重新部署；后端不可用时前端会自动降级，页面仍可完整操作。
 
 ### 隧道地址变了怎么办
 

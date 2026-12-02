@@ -1,4 +1,5 @@
 {
+  "apiBases": [],
   "apiBase": "https://contemporary-jeremy-recommendations-carriers.trycloudflare.com",
-  "note": "apiBase 为后端公网地址；留空表示同源（后端托管前端时）。此文件为运行时配置，修改后无需重新构建即可生效。"
+  "note": "候选后端地址：apiBases 为数组，按顺序探测并自动切换到第一个可用地址；apiBase 为单个地址。均留空则使用同源（后端托管前端时）。运行时配置，改完无需重新构建。"
 }

@@ -1,0 +1,31 @@
+# 本地/服务器一键起完整应用（后端 + 前端静态产物同源）
+#   docker compose up -d --build
+# 访问 http://localhost:3000
+services:
+  hotel-api:
+    build:
+      context: ./backend
+    image: hotel-api:latest
+    container_name: hotel-api
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATA_DIR: /app/data
+    volumes:
+      - hotel-data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  hotel-data:
