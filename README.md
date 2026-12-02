@@ -210,6 +210,15 @@ cd frontend && npm run build
 如需长期稳定的后端地址，可将 `backend/` 部署到任意支持 Node 的平台
 （Render / Railway / Fly.io / 自有服务器 / Docker），再把新地址填入 `config.json` 即可。
 
+### 隧道地址变了怎么办
+
+仓库根目录提供了一键脚本，会自动重启后端与隧道、改写 `config.json`：
+
+```powershell
+.\start-local.ps1            # 启动后端 + 隧道，并更新 config.json
+.\start-local.ps1 -Deploy    # 额外构建并推送，触发 Pages 重新部署
+```
+
 ## 💻 项目预览
 
 ### 前端界面 微信小程序
